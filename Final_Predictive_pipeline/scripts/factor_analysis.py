@@ -10,12 +10,14 @@ warnings.filterwarnings("ignore")
 
 
 def main():
-    print(" 🚀 开始执行：[高阶特征工厂] 专家驱动的两层架构重构")
+    print("两层架构重构")
     print("=" * 60)
 
     current_dir = os.path.dirname(os.path.abspath(__file__))  # 自动定位文件
     # 追溯寻找根目录下文件包里的源数据（脚本位于 scripts/ 子目录，需回退两层）
-    source_path = os.path.join(current_dir, "..", "..", "文件", "学生交叉分组标签_2.csv")
+    source_path = os.path.join(
+        current_dir, "..", "..", "文件", "学生交叉分组标签_2.csv"
+    )
     # 产出数据保存到 data/ 目录
     output_path = os.path.join(current_dir, "..", "data", "高级双层构建结果.csv")
 
@@ -23,7 +25,7 @@ def main():
         print(f"❌ 找不到数据源文件：{source_path}")
         return
 
-    print("✅ [1/3] 加载原始数据集...")
+    print("加载原始数据集...")
     df = pd.read_csv(source_path)
 
     wellbeing_cols = [
@@ -42,7 +44,7 @@ def main():
     # 数据清洗：删除缺失值
     df_clean = df.dropna(subset=wellbeing_cols + independent_cols + [target_col]).copy()
 
-    print("\n✅ [2/3] 执行底层局部降维：提纯唯一的【身心健康特质】...")
+    print("\n执行底层局部降维：提纯唯一的【身心健康特质】...")
 
     # 初始化标准化工具（使不同单位的数据变成统一范围，方便因子分析）
     scaler = StandardScaler()
@@ -57,7 +59,7 @@ def main():
     df_clean["Wellbeing_Factor"] = fa.transform(wellbeing_scaled)
     # 因为特征尺度被我们改变，此单因子已包含原本的三项高相关变量的浓缩波动
 
-    print("\n✅ [3/3] 植入领域医学先验知识：高压断崖跃变编码...")
+    print("\n 高压断崖跃变编码")
     # 基于 RCS 方案前置审计出的断崖风险进行分箱处理（1 为触犯该级别，0 为未触犯）
     # 构造高压风险标记
     df_clean["Stress_High_Flag"] = (df_clean["Stress_Level"] >= 8).astype(int)

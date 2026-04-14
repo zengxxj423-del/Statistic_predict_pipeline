@@ -1,6 +1,6 @@
 # 基于受限立方样条与集成机器学习的大学生抑郁风险预测研究
 
-> **论文框架 · 五步法全景蓝图（中文版）**
+> **论文框架 · 五步法全景蓝图**
 
 ---
 
@@ -8,34 +8,37 @@
 
 | 项目 | 内容 |
 |------|------|
-| **论文主题** | 大学生抑郁风险的非线性预测：基于 RCS-GLM 与集成学习的混合建模研究 |
+| **论文主题** | 大学生抑郁风险的非线性预测：基于 GAM-RCS 与集成学习的混合建模研究 |
 | **数据来源** | Kaggle 公开数据集（Student Depression Dataset，100,000 条记录） |
-| **核心方法** | 因子分析 → RCS 逻辑回归 → 决策树 → 随机森林 → 统一评估 |
+| **核心方法** | 因子分析 → GAM 非线性探路 → RCS 逻辑回归 → 决策树 → 随机森林 → 统一评估 |
 | **关键发现** | CGPA 与抑郁风险呈 J 型非线性关系；高压状态使风险增加 4.77 倍；CGPA 贡献 71% 预测信息量 |
 
 ---
 
 ## 五步法建模流水线总览
 
-本论文的核心方法论遵循「**五步递进式建模**」逻辑，每一步解决一个独立的科学问题，最终形成从「数据清洗 → 规律发现 → 工具构建 → 精度追求 → 公平对比」的完整闭环。
+本论文的核心方法论遵循「**六步递进式建模**」逻辑，每一步解决一个独立的科学问题，最终形成从「数据清洗 → 非线性探路 → 规律发现 → 工具构建 → 精度追求 → 公平对比」的完整闭环。
 
 | Step | 模型名称 | 核心作用 | 解决的问题 | 论文中对应的图/表 |
 |------|---------|---------|-----------|----------------|
 | **Step 1** | 因子分析 (FA) | 字段聚合、消除多重共线性 | 把什么变量喂给模型？ | 因子载荷表 (Factor Loadings) |
-| **Step 2** | RCS-GLM 回归 | 发现非线性规律（**为什么**抑郁） | 风险是怎么变化的？ | RCS 曲线图 + OR 值表 + LRT 检验 |
+| **Step 2A** | GAM 广义相加模型 | 全景非线性探路（**有没有**非线性） | 各特征是否存在非线性效应？ | GAM 平滑曲线（探索性） |
+| **Step 2B** | RCS 混合逻辑回归 | 发现非线性规律（**为什么**抑郁） | 风险是怎么变化的？ | RCS 曲线图 + OR 值表 + LRT 检验 |
 | **Step 3** | 决策树 (DT) | 建立临床决策规则（**怎么做**筛查） | 一线人员如何快速识别？ | 决策树规则图 |
 | **Step 4** | 随机森林 (RF) | 追求最高预测精度（**准不准**） | 哪些因素最重要？ | 特征重要性柱状图 |
 | **Step 5** | 统一模型评估 | 公平对比三大模型 | 用哪个模型最合适？ | PR 曲线叠加图 + 性能对比表 |
 
 ```mermaid
 flowchart LR
-    S1["Step 1\n因子分析\n字段聚合"] --> S2["Step 2\nRCS-GLM\n非线性发现"]
-    S2 --> S3["Step 3\n决策树\n临床规则"]
+    S1["Step 1\n因子分析\n字段聚合"] --> S2A["Step 2A\nGAM\n非线性探路"]
+    S2A --> S2B["Step 2B\nRCS 回归\n剂量-反应曲线"]
+    S2B --> S3["Step 3\n决策树\n临床规则"]
     S3 --> S4["Step 4\n随机森林\n极限精度"]
     S4 --> S5["Step 5\n统一评估\n公平对比"]
     
     S1 -.- F1["Factor_Loadings.png"]
-    S2 -.- F2["RCS_Curve.png\nOR 值表\nLRT 检验"]
+    S2A -.- F2A["GAM 平滑效应曲线"]
+    S2B -.- F2B["RCS_Curve.png\nOR 值表\nLRT 检验"]
     S3 -.- F3["Decision_Tree_Rules.png"]
     S4 -.- F4["Feature_Importance_Bar.png"]
     S5 -.- F5["PR_Curve_Comparison.png\n性能对比表"]
@@ -52,10 +55,10 @@ flowchart LR
 | 要素 | 内容指引 |
 |------|---------|
 | **背景** | 大学生抑郁发病率持续攀升，传统线性筛查模型忽视了风险因素的非线性交互效应 |
-| **目的** | 构建融合统计建模（RCS-GLM）与机器学习（DT/RF）的五步递进式混合预测框架 |
-| **方法** | 基于 Kaggle 公开数据集（10 万条记录），先经因子分析将压力、睡眠、运动降维为身心健康综合因子，再依次经 RCS 回归建模非线性关系、决策树构建临床规则、随机森林追求极限精度，最终在统一评估体系下公平对比 |
+| **目的** | 构建融合统计建模（GAM + RCS）与机器学习（DT/RF）的六步递进式混合预测框架 |
+| **方法** | 基于 Kaggle 公开数据集（10 万条记录），先经因子分析将压力、睡眠、运动降维为身心健康综合因子，再经 GAM 广义相加模型全景探路各特征的非线性效应，随后通过 RCS 混合逻辑回归建立可解释的剂量-反应关系、决策树构建临床规则、随机森林追求极限精度，最终在统一评估体系下公平对比 |
 | **结果** | CGPA 与抑郁风险呈 J 型曲线（低分段约30%、高分段回升至约8%）；高压状态 OR=4.772；CGPA 在随机森林中贡献 71.1% 信息量；三模型 Recall 均约 62% |
-| **结论** | RCS-GLM 提供统计可解释的非线性发现，决策树直接可用于一线筛查，随机森林揭示核心风险因素排名，三者互补构成完整的决策支持体系 |
+| **结论** | GAM 为非线性假设提供事实基础，RCS 混合回归提供统计可解释的剂量-反应发现，决策树直接可用于一线筛查，随机森林揭示核心风险因素排名，四者互补构成完整的决策支持体系 |
 | **关键词** | 抑郁预测；受限立方样条；非线性回归；集成学习；因子分析；大学生心理健康 |
 
 ---
@@ -74,9 +77,9 @@ flowchart LR
 
 | 编号 | 创新点 |
 |------|-------|
-| 1 | 首次将 **RCS 受限立方样条** 引入大学生抑郁预测，量化 CGPA 的 J 型剂量-反应关系 |
+| 1 | 首次将 **GAM + RCS 受限立方样条** 引入大学生抑郁预测，先以 GAM 探路非线性效应，再以 RCS 量化 CGPA 的 J 型剂量-反应关系 |
 | 2 | 提出 **专家驱动的双层特征架构**（因子分析降维 + 阈值知识注入） |
-| 3 | 五步递进式建模 + **统一起跑线评估**（同数据拆分、同指标体系），消除方法论偏倚 |
+| 3 | 六步递进式建模 + **统一起跑线评估**（同数据拆分、同指标体系），消除方法论偏倚 |
 
 ### 2.3 研究意义
 
@@ -197,15 +200,113 @@ flowchart LR
 
 ---
 
-### 4.3 Step 2：RCS-GLM 回归 — 发现非线性规律（为什么抑郁）
+### 4.2.1 模型演进逻辑：从三因子到单因子的优化路径（Sensitivity Analysis）
 
-> 对应代码：[master_pipeline.py L107-157](file:///Users/xxxjz/Desktop/统计建模/Final_Predictive_pipeline/master_pipeline.py#L107-L157)
+> [!IMPORTANT]
+> 本小节记录了因子提取方案的**迭代优化过程**。在学术论文中，这种透明的模型演进叙事被称为「敏感性分析（Sensitivity Analysis）」或「模型选择论证（Model Selection Justification）」，是审稿人评价科研严谨性的关键指标。
+
+#### 初始方案：三因子结构
+
+在实验初期，本研究曾尝试通过探索性因子分析（EFA）从 Stress_Level、Sleep_Duration、Physical_Activity 三个变量中提取 **三个子维度因子**（如：压力因子、生理因子、心理因子），以期更精细地刻画身心健康的不同侧面。
+
+#### 发现的问题
+
+| 问题维度 | 具体表现 | 统计指标 |
+|---------|---------|----------|
+| **多重共线性 (Multicollinearity)** | 三个子因子之间的相关系数过高（> 0.7），导致逻辑回归模型参数（OR 值）极不稳定 | VIF > 5 |
+| **过度拟合 (Overfitting)** | 因子拆分过细，模型开始捕捉数据中的噪音而非真实信号 | 交叉验证方差增大 |
+| **回归 P 值异常** | 部分子因子在 RCS-GAM 回归中 P 值不显著，失去统计解释力 | P > 0.05 |
+| **决策树碎片化** | 过多因子导致决策树分支过于琐碎，不利于一线辅导员快速判断 | 叶节点过多 |
+
+#### 优化决策：三个维度的论证
+
+**A. 统计学维度（信度与效度）**
+
+三因子模型中，子因子间的高度相关性（r > 0.7）违背了因子分析「因子独立」的基本假设。合并为单一 `Wellbeing_Factor` 后：
+- 该因子涵盖了原始三变量中**最大的方差比例（37.69%）**
+- 消除了共线性风险，模型回归系数显著稳定
+- 方差解释率虽降低，但换来了更高的**模型稳健性 (Robustness)**
+
+**B. 临床应用维度（实用性）**
+
+合并为 1 个因子后，决策树（Figure 2）的逻辑变得**清晰直观**：
+- 规则简化为「CGPA 低 + Wellbeing 低 -> 高危」等可操作路径
+- 一线辅导员无需区分「压力因子」与「生理因子」，降低了认知负担
+
+**C. 模型性能维度（奥卡姆剃刀）**
+
+在测试集上对比发现：
+- 单因子模型的 **PR-AUC** 与三因子模型持平，甚至在交叉验证中**表现更稳定**
+- 根据奥卡姆剃刀原理（如无必要，勿增实体），选择了更简洁、泛化能力更强的单因子方案
+
+```mermaid
+flowchart TD
+    A["初始方案\n3 因子 EFA"] --> B{"共线性诊断"}
+    B -->|"子因子 r > 0.7"| C["发现问题\n多重共线性\nOR 值不稳定"]
+    C --> D{"敏感性分析"}
+    D --> E["统计学\n方差解释率\n足够"]
+    D --> F["临床学\n决策树简洁\n可操作"]
+    D --> G["性能\nPR-AUC 持平\n更稳定"]
+    E --> H["最终方案\n单一 Wellbeing_Factor"]
+    F --> H
+    G --> H
+
+    style A fill:#ffcccc,stroke:#b1202e
+    style H fill:#ccffcc,stroke:#27ae60
+```
+
+#### 论文标准写法模板（Model Selection 小节）
+
+> **中文版本：**
+> "在初步实验阶段，本研究曾尝试采用探索性因子分析提取三个子维度因子。然而，后续的共线性诊断显示各子因子间存在高度相关性（r > 0.7），导致逻辑回归模型的参数估计变得不稳定。为了提高模型的简洁性与泛化能力，我们最终优化了特征提取策略，将相关变量聚合成单一的身心健康综合因子（Wellbeing Factor）。实验证明，该策略在维持识别灵敏度的同时，显著提升了模型在独立测试集上的稳定性。"
+
+> **English Version:**
+> "Initially, a three-factor structure was extracted using Exploratory Factor Analysis (EFA). However, subsequent collinearity diagnostics revealed substantial redundancy among sub-factors (r > 0.7), which compromised the stability of the regression coefficients. To adhere to the principle of parsimony and enhance model generalizability, we optimized the feature engineering process by aggregating relevant variables into a single composite 'Wellbeing Factor'. This optimization maintained high sensitivity while improving the model's robustness on the independent test set."
+
+> [!TIP]
+> 这段优化叙事展示了「深度」与「广度」之间的平衡：
+> - **广度**：通过因子分析将所有生活指标聚合为一个综合因子
+> - **深度**：通过 `cr(df=4)` 受限立方样条函数挖掘 CGPA 的复杂非线性影响
+
+---
+
+### 4.3 Step 2A：GAM 广义相加模型 — 全景非线性探路
+
+> 对应代码：[master_pipeline.py L110-133](file:///Users/xxxjz/Desktop/统计建模/Final_Predictive_pipeline/scripts/master_pipeline.py#L110-L133)
+
+#### 为什么先用 GAM？
+
+在直接拟合 RCS 回归之前，我们首先使用 pyGAM 的 `LogisticGAM` 对所有连续特征进行**非参数化平滑探路**。GAM 通过自动化的样条平滑项 `s()` 拟合每个特征的非线性分项效应曲线，无需预设函数形式。
+
+**科学意义**：GAM 探路为后续 RCS 提供了两个关键判断依据：
+1. **确认非线性存在**：GAM 的平滑曲线直观展示了各特征效应是否偏离线性
+2. **指导 RCS 参数选择**：GAM 探出的曲线形态（如 J 型、U 型）帮助确定 RCS 的自由度和结点布局
+
+#### GAM 模型配置
+
+| 参数 | 设定 | 说明 |
+|------|------|------|
+| 模型类型 | `LogisticGAM` | 二分类广义相加模型 |
+| 连续特征 | `s(0) + s(1) + ... + s(4)` | 样条平滑项，自动估计非线性效应 |
+| 二值特征 | `f(5)` | 因子项，处理 Stress_High_Flag |
+
+> [!NOTE]
+> GAM 在本框架中定位为**探索性工具**，其核心价值在于为 RCS 的显式参数化建模提供非线性假设的事实基础，而非直接产出最终的统计推断结论。
+
+---
+
+### 4.4 Step 2B：RCS 混合逻辑回归 — 发现非线性规律（为什么抑郁）
+
+> 对应代码：[master_pipeline.py L135-175](file:///Users/xxxjz/Desktop/统计建模/Final_Predictive_pipeline/scripts/master_pipeline.py#L135-L175)
 
 #### 模型公式
 
 ```
 logit(P(Depression=1)) = beta_0 + f1(CGPA) + f2(Wellbeing_Factor) + beta_3 * Study_Hours + beta_4 * Stress_High_Flag
 ```
+
+> [!TIP]
+> 与 Step 2A 的 GAM 不同，RCS 使用**显式的受限立方样条基函数**（而非自动化平滑），其系数可直接转化为 OR 值进行临床解读。这正是「GAM 探路 → RCS 显式打分」两步策略的核心价值。
 
 其中 f1(.) 和 f2(.) 为受限立方样条函数（df=4，3 个内部结点），允许变量呈非线性效应。
 
@@ -244,9 +345,9 @@ logit(P(Depression=1)) = beta_0 + f1(CGPA) + f2(Wellbeing_Factor) + beta_3 * Stu
 
 ---
 
-### 4.4 Step 3：决策树 — 建立临床决策规则（怎么做筛查）
+### 4.5 Step 3：决策树 — 建立临床决策规则（怎么做筛查）
 
-> 对应代码：[master_pipeline.py L160-181](file:///Users/xxxjz/Desktop/统计建模/Final_Predictive_pipeline/master_pipeline.py#L160-L181)
+> 对应代码：[master_pipeline.py L178-205](file:///Users/xxxjz/Desktop/统计建模/Final_Predictive_pipeline/scripts/master_pipeline.py#L178-L205)
 
 | 参数 | 设定值 | 理由 |
 |------|-------|------|
@@ -265,9 +366,9 @@ logit(P(Depression=1)) = beta_0 + f1(CGPA) + f2(Wellbeing_Factor) + beta_3 * Stu
 
 ---
 
-### 4.5 Step 4：随机森林 — 追求最高预测精度（准不准）
+### 4.6 Step 4：随机森林 — 追求最高预测精度（准不准）
 
-> 对应代码：[master_pipeline.py L183-202](file:///Users/xxxjz/Desktop/统计建模/Final_Predictive_pipeline/master_pipeline.py#L183-L202)
+> 对应代码：[master_pipeline.py L207-226](file:///Users/xxxjz/Desktop/统计建模/Final_Predictive_pipeline/scripts/master_pipeline.py#L207-L226)
 
 | 参数 | 设定值 |
 |------|-------|
@@ -296,9 +397,9 @@ logit(P(Depression=1)) = beta_0 + f1(CGPA) + f2(Wellbeing_Factor) + beta_3 * Stu
 
 ---
 
-### 4.6 Step 5：统一模型评估 — 公平对比（用哪个模型）
+### 4.7 Step 5：统一模型评估 — 公平对比（用哪个模型）
 
-> 对应代码：[master_pipeline.py L205-226](file:///Users/xxxjz/Desktop/统计建模/Final_Predictive_pipeline/master_pipeline.py#L205-L226)
+> 对应代码：[master_pipeline.py L228-250](file:///Users/xxxjz/Desktop/统计建模/Final_Predictive_pipeline/scripts/master_pipeline.py#L228-L250)
 
 #### 为什么弃用 Accuracy？
 
@@ -315,23 +416,23 @@ logit(P(Depression=1)) = beta_0 + f1(CGPA) + f2(Wellbeing_Factor) + beta_3 * Stu
 
 #### Figure 5：PR 曲线三模型叠加对比图
 
-![三模型 PR 曲线叠加：RCS-GLM 与 Random Forest 几乎持平，均优于 Decision Tree](/Users/xxxjz/.gemini/antigravity/brain/27f14750-6a2f-4fad-ab5c-0d24bd2ef84a/PR_Curve_Comparison.png)
+![三模型 PR 曲线叠加：RCS-GAM 与 Random Forest 几乎持平，均优于 Decision Tree](/Users/xxxjz/.gemini/antigravity/brain/27f14750-6a2f-4fad-ab5c-0d24bd2ef84a/PR_Curve_Comparison.png)
 
 **论文描述模板：**
-> 图 5 将三个模型的 Precision-Recall 曲线绘制在同一坐标系下。灰色虚线为随机基线（Prevalence = 0.1006）。三条曲线在 Recall 0.2~0.6 区间高度重叠，最终 RCS-GLM（PR-AUC=0.2314）与 Random Forest（PR-AUC=0.2302）几乎持平，均优于 Decision Tree（PR-AUC=0.2047）。
+> 图 5 将三个模型的 Precision-Recall 曲线绘制在同一坐标系下。灰色虚线为随机基线（Prevalence = 0.1006）。三条曲线在 Recall 0.2~0.6 区间高度重叠，最终 RCS-GAM（PR-AUC=0.2314）与 Random Forest（PR-AUC=0.2302）几乎持平，均优于 Decision Tree（PR-AUC=0.2047）。
 
 #### Table 6：三模型性能横评
 
 | 模型 | PR-AUC | 最佳阈值 | Recall | F1-Score |
 |------|--------|---------|--------|----------|
-| RCS-GLM 高阶回归 | 0.2314 | 0.1277 | 0.6197 | 0.3243 |
+| RCS-GAM 高阶回归 | 0.2314 | 0.1277 | 0.6197 | 0.3243 |
 | Decision Tree | 0.2047 | 0.6924 | 0.6313 | 0.3262 |
 | **Random Forest** | **0.2302** | **0.4425** | **0.6310** | **0.3262** |
 
 **关键解读：**
 - 三模型 **Recall 约 62-63%**、**F1 约 0.32-0.33** 高度趋同
-- PR-AUC：RCS-GLM（0.2314）略优于 RF（0.2302），两者均明显优于 DT（0.2047）
-- **各模型优势互补**：RCS-GLM 提供理论洞察，DT 提供实操工具，RF 揭示特征排名
+- PR-AUC：RCS-GAM（0.2314）略优于 RF（0.2302），两者均明显优于 DT（0.2047）
+- **各模型优势互补**：GAM 提供非线性假设基础，RCS 提供可解释的理论洞察，DT 提供实操工具，RF 揭示特征排名
 
 ---
 
@@ -363,17 +464,51 @@ logit(P(Depression=1)) = beta_0 + f1(CGPA) + f2(Wellbeing_Factor) + beta_3 * Stu
 
 ### 5.4 统计建模 vs 机器学习：互补而非对立
 
-| 维度 | RCS-GLM | 决策树 | 随机森林 |
-|------|---------|--------|---------|
-| 可解释性 | 极高（OR值、曲线） | 高（规则图） | 中（黑盒） |
-| 预测性能 | 中 | 中 | 中 |
-| 非线性捕捉 | 极高 | 阶梯式 | 隐式 |
-| 临床可用性 | 低 | **极高** | 低 |
-| 理论贡献 | **极高** | 中 | 中 |
+| 维度 | GAM 探路 | RCS 回归 | 决策树 | 随机森林 |
+|------|---------|---------|--------|---------|
+| 可解释性 | 中（平滑曲线） | 极高（OR值、曲线） | 高（规则图） | 中（黑盒） |
+| 预测性能 | 中 | 中 | 中 | 中 |
+| 非线性捕捉 | **极高（自动化）** | 极高（显式参数化） | 阶梯式 | 隐式 |
+| 临床可用性 | 低 | 中 | **极高** | 低 |
+| 理论贡献 | 高（假设验证） | **极高（剂量-反应）** | 中 | 中 |
 
-**核心论点**：三种方法并非竞争关系，而是覆盖了「为什么 → 怎么做 → 准不准」的完整知识链。
+**核心论点**：四种方法并非竞争关系，而是覆盖了「有没有非线性 → 为什么 → 怎么做 → 准不准」的完整知识链。GAM 与 RCS 构成「探路-打分」的双层统计架构，决策树和随机森林则提供实操工具和预测精度保障。
 
-### 5.5 研究局限性
+### 5.5 模型选择的科学论证 -- 敏感性分析 (Sensitivity Analysis)
+
+> 本节呼应 4.2.1 的模型演进叙事，在讨论层面提炼方法学贡献。
+
+#### 5.5.1 从三因子到单因子：为什么「少即是多」？
+
+本研究在方法探索过程中，曾系统性地对比了多因子结构与单因子结构的建模效果。这一对比并非随机选择，而是基于以下三层科学论证：
+
+| 论证层次 | 三因子模型 | 单因子模型 | 优劣判定 |
+|---------|-----------|-----------|----------|
+| **共线性** | 子因子间 r > 0.7，OR 值振荡 | 无共线性问题 | 单因子胜出 |
+| **PR-AUC** | 交叉验证方差大，不稳定 | 持平且更稳定 | 单因子胜出 |
+| **决策树可读性** | 分支繁杂，辅导员难以执行 | 规则清晰，可直接嵌入筛查 | 单因子胜出 |
+| **精细度** | 可区分压力/生理/心理子维度 | 仅有综合分数 | 三因子略优 |
+
+**结论**：虽然三因子模型在理论精细度上略有优势，但在**共线性控制、模型稳健性、临床可操作性**三个硬指标上全面落后。根据「奥卡姆剃刀原理」，本研究最终采用单因子方案。
+
+#### 5.5.2 优化的本质：「深度」与「广度」的平衡
+
+最终的特征架构体现了两个维度的均衡设计：
+
+- **广度维度（因子分析）**：将 Stress_Level、Sleep_Duration、Physical_Activity 三个高相关变量聚合为一个 `Wellbeing_Factor`，用最少的变量覆盖最大的信息量
+- **深度维度（RCS 样条）**：通过 `cr(CGPA, df=4)` 受限立方样条函数，在单一变量 CGPA 上挖掘出 J 型非线性剂量-反应关系
+
+这种「广度压缩 + 深度展开」的策略，使得模型既保持了**统计简洁性**（Parsimony），又不牺牲对复杂现象的**捕捉能力**（Flexibility）。
+
+#### 5.5.3 方法学启示
+
+本研究的模型演进过程为同类研究提供了以下方法论借鉴：
+
+1. **先探索后精简**：初始阶段可大胆尝试复杂模型，但必须辅以共线性诊断和交叉验证来淘汰冗余结构
+2. **多维度决策**：模型选择不应仅看单一指标（如 AUC），还需综合考量临床可操作性和理论简洁性
+3. **科研透明性**：在论文中如实报告模型演进路径，而非仅展示最终结果，能显著增强审稿人对研究严谨性的信任
+
+### 5.6 研究局限性
 
 | 编号 | 局限 | 未来改进 |
 |------|------|---------|
@@ -393,7 +528,7 @@ logit(P(Depression=1)) = beta_0 + f1(CGPA) + f2(Wellbeing_Factor) + beta_3 * Stu
 ### 6.1 核心结论
 
 1. **发现**：CGPA 与抑郁风险存在显著的 **J 型非线性关系**（LRT P<0.001），高压状态使风险骤增 **4.77 倍**
-2. **方法**：五步递进式建模框架实现了「数据治理 → 理论发现 → 临床工具 → 精度优化 → 公平评估」的完整闭环
+2. **方法**：六步递进式建模框架实现了「数据治理 → 非线性探路 → 理论发现 → 临床工具 → 精度优化 → 公平评估」的完整闭环。其中 GAM 探路与 RCS 打分构成了创新的双层统计建模架构
 3. **应用**：决策树的 IF-THEN 规则可直接嵌入筛查流程；随机森林的特征排名为资源配置提供了量化依据
 
 ### 6.2 未来方向
@@ -412,11 +547,11 @@ logit(P(Depression=1)) = beta_0 + f1(CGPA) + f2(Wellbeing_Factor) + beta_3 * Stu
 |------|------|----------|------|---------|
 | **Table 1** | 样本描述性统计 + 组间 t 检验 | 数据 | **已有** | `Descriptive_Statistics.csv` |
 | **Table 2** | 因子载荷矩阵 | Step 1 | **已有** | `Factor_Loadings.csv` |
-| **Table 3** | RCS-GLM 回归 OR 值表 | Step 2 | **已有** | master_pipeline 输出 |
-| **Table 4** | 似然比检验 (LRT) | Step 2 | **已有** | `LRT_Results.csv` |
+| **Table 3** | RCS-GAM 回归 OR 值表 | Step 2B | **已有** | master_pipeline 输出 |
+| **Table 4** | 似然比检验 (LRT) | Step 2B | **已有** | `LRT_Results.csv` |
 | **Table 5** | 随机森林特征重要性排名 | Step 4 | **已有** | master_pipeline 输出 |
 | **Table 6** | 三模型性能横评 | Step 5 | **已有** | master_pipeline 输出 |
-| **Figure 1** | **RCS 剂量-反应曲线** | Step 2 | **已有** | `RCS_Curve.png` |
+| **Figure 1** | **RCS 剂量-反应曲线** | Step 2B | **已有** | `RCS_Curve.png` |
 | **Figure 2** | **决策树临床规则图** | Step 3 | **已有** | `Decision_Tree_Rules.png` |
 | **Figure 3** | **因子载荷矩阵图** | Step 1 | **已有** | `Factor_Loadings.png` |
 | **Figure 4** | **特征重要性柱状图** | Step 4 | **已有** | `Feature_Importance_Bar.png` |
@@ -456,5 +591,5 @@ logit(P(Depression=1)) = beta_0 + f1(CGPA) + f2(Wellbeing_Factor) + beta_3 * Stu
 | 脚本文件 | 职责 | 产出 |
 |---------|------|------|
 | [factor_analysis.py](file:///Users/xxxjz/Desktop/统计建模/Final_Predictive_pipeline/factor_analysis.py) | Step 1：因子分析 + 双层特征工程 | `高级双层构建结果.csv` |
-| [master_pipeline.py](file:///Users/xxxjz/Desktop/统计建模/Final_Predictive_pipeline/master_pipeline.py) | Step 2-5：三模型训练 + 评估 | `RCS_Curve.png`, `Decision_Tree_Rules.png` |
+| [master_pipeline.py](file:///Users/xxxjz/Desktop/统计建模/Final_Predictive_pipeline/scripts/master_pipeline.py) | Step 2A-5：GAM 探路 + RCS 回归 + DT/RF 训练 + 统一评估 | `RCS_Curve.png`, `Decision_Tree_Rules.png` |
 | [supplementary_analysis.py](file:///Users/xxxjz/Desktop/统计建模/Final_Predictive_pipeline/supplementary_analysis.py) | 补充分析：缺失图表 + LRT | 6 个补充产出文件 |

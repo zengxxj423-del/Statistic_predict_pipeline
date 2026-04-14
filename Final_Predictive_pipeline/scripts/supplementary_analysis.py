@@ -31,7 +31,8 @@ from sklearn.tree import DecisionTreeClassifier
 
 # 全局配置
 warnings.filterwarnings("ignore")
-plt.rcParams["font.sans-serif"] = ["Arial Unicode MS"]
+# plt.rcParams['font.sans-serif'] = ['SimHei']      # Windows
+plt.rcParams["font.sans-serif"] = ["Arial Unicode MS"]  # Mac
 plt.rcParams["axes.unicode_minus"] = False
 
 # 统一配色方案，确保与主 pipeline 风格一致
@@ -45,9 +46,7 @@ COLOR_GRAY = "#7f8c8d"
 RANDOM_STATE = 42
 
 
-def generate_factor_loadings(
-    raw_df: pd.DataFrame, output_dir: str
-) -> pd.DataFrame:
+def generate_factor_loadings(raw_df: pd.DataFrame, output_dir: str) -> pd.DataFrame:
     """
     功能说明：执行因子分析并导出载荷矩阵图与数据表
 
@@ -59,7 +58,7 @@ def generate_factor_loadings(
         pd.DataFrame: 因子载荷矩阵
     """
     print("=" * 60)
-    print(" 📊 [补充 1] 因子分析载荷矩阵 (Factor Loadings)")
+    print(" 因子分析载荷矩阵 (Factor Loadings)")
     print("=" * 60)
 
     # 定义参与因子分析的三个身心健康相关变量
@@ -82,10 +81,10 @@ def generate_factor_loadings(
 
     # 计算方差解释率（因子方差占总方差的比例）
     total_var = np.sum(np.var(wellbeing_scaled, axis=0))
-    explained_var = np.sum(fa.components_ ** 2)
+    explained_var = np.sum(fa.components_**2)
     explained_ratio = explained_var / total_var
 
-    print(f"  因子载荷矩阵：")
+    print(f" 因子载荷矩阵：")
     print(loadings_df.to_string())
     print(f"\n  方差解释率: {explained_ratio:.4f} ({explained_ratio * 100:.2f}%)")
 
@@ -132,11 +131,14 @@ def generate_factor_loadings(
 
     # 添加方差解释率注释
     ax.text(
-        0.98, 0.02,
+        0.98,
+        0.02,
         f"方差解释率: {explained_ratio * 100:.2f}%",
         transform=ax.transAxes,
-        ha="right", va="bottom",
-        fontsize=11, color=COLOR_GRAY,
+        ha="right",
+        va="bottom",
+        fontsize=11,
+        color=COLOR_GRAY,
         bbox=dict(boxstyle="round,pad=0.3", facecolor="lightyellow", alpha=0.8),
     )
 
@@ -144,19 +146,17 @@ def generate_factor_loadings(
     save_path = os.path.join(output_dir, "figures", "Factor_Loadings.png")
     plt.savefig(save_path, dpi=300, bbox_inches="tight")
     plt.close()
-    print(f"  ✅ {save_path} 已保存")
+    print(f"{save_path} 已保存")
 
     # 导出 CSV
     csv_path = os.path.join(output_dir, "tables", "Factor_Loadings.csv")
     loadings_df.to_csv(csv_path, encoding="utf-8-sig")
-    print(f"  ✅ {csv_path} 已保存")
+    print(f"{csv_path} 已保存")
 
     return loadings_df
 
 
-def generate_descriptive_statistics(
-    df: pd.DataFrame, output_dir: str
-) -> pd.DataFrame:
+def generate_descriptive_statistics(df: pd.DataFrame, output_dir: str) -> pd.DataFrame:
     """
     功能说明：按抑郁/非抑郁分组，计算各变量的描述性统计并执行独立样本 t 检验
 
@@ -168,7 +168,7 @@ def generate_descriptive_statistics(
         pd.DataFrame: 描述性统计结果表
     """
     print("\n" + "=" * 60)
-    print(" 📊 [补充 2] 描述性统计表 (Descriptive Statistics)")
+    print(" 描述性统计表 (Descriptive Statistics)")
     print("=" * 60)
 
     # 分组：抑郁组 vs 非抑郁组
@@ -198,32 +198,40 @@ def generate_descriptive_statistics(
             equal_var=False,
         )
 
-        desc_rows.append({
-            "变量": cn_names.get(col, col),
-            "变量(英文)": col,
-            "全样本均值": f"{df[col].mean():.4f}",
-            "全样本标准差": f"{df[col].std():.4f}",
-            "抑郁组均值": f"{dep_group[col].mean():.4f}",
-            "抑郁组标准差": f"{dep_group[col].std():.4f}",
-            "非抑郁组均值": f"{non_dep_group[col].mean():.4f}",
-            "非抑郁组标准差": f"{non_dep_group[col].std():.4f}",
-            "t统计量": f"{t_stat:.4f}",
-            "P值": f"{p_val:.6f}",
-            "显著性": "***" if p_val < 0.001 else ("**" if p_val < 0.01 else ("*" if p_val < 0.05 else "ns")),
-        })
+        desc_rows.append(
+            {
+                "变量": cn_names.get(col, col),
+                "变量(英文)": col,
+                "全样本均值": f"{df[col].mean():.4f}",
+                "全样本标准差": f"{df[col].std():.4f}",
+                "抑郁组均值": f"{dep_group[col].mean():.4f}",
+                "抑郁组标准差": f"{dep_group[col].std():.4f}",
+                "非抑郁组均值": f"{non_dep_group[col].mean():.4f}",
+                "非抑郁组标准差": f"{non_dep_group[col].std():.4f}",
+                "t统计量": f"{t_stat:.4f}",
+                "P值": f"{p_val:.6f}",
+                "显著性": "***"
+                if p_val < 0.001
+                else ("**" if p_val < 0.01 else ("*" if p_val < 0.05 else "ns")),
+            }
+        )
 
     desc_df = pd.DataFrame(desc_rows)
 
     # 打印核心信息
     print(f"  样本总量: {len(df)}")
-    print(f"  抑郁组人数: {len(dep_group)} ({len(dep_group)/len(df)*100:.2f}%)")
-    print(f"  非抑郁组人数: {len(non_dep_group)} ({len(non_dep_group)/len(df)*100:.2f}%)")
-    print(f"\n{desc_df[['变量', '抑郁组均值', '非抑郁组均值', 'P值', '显著性']].to_string(index=False)}")
+    print(f"  抑郁组人数: {len(dep_group)} ({len(dep_group) / len(df) * 100:.2f}%)")
+    print(
+        f"  非抑郁组人数: {len(non_dep_group)} ({len(non_dep_group) / len(df) * 100:.2f}%)"
+    )
+    print(
+        f"\n{desc_df[['变量', '抑郁组均值', '非抑郁组均值', 'P值', '显著性']].to_string(index=False)}"
+    )
 
     # 导出 CSV
     csv_path = os.path.join(output_dir, "tables", "Descriptive_Statistics.csv")
     desc_df.to_csv(csv_path, index=False, encoding="utf-8-sig")
-    print(f"\n  ✅ {csv_path} 已保存")
+    print(f"\n {csv_path} 已保存")
 
     return desc_df
 
@@ -240,7 +248,7 @@ def generate_lrt_test(train_df: pd.DataFrame, output_dir: str) -> pd.DataFrame:
         pd.DataFrame: LRT 检验结果
     """
     print("\n" + "=" * 60)
-    print(" 📊 [补充 3] 似然比检验 (Likelihood Ratio Test)")
+    print("似然比检验 (Likelihood Ratio Test)")
     print("=" * 60)
 
     # 完整模型（含 RCS 非线性项）
@@ -255,18 +263,16 @@ def generate_lrt_test(train_df: pd.DataFrame, output_dir: str) -> pd.DataFrame:
         "Depression ~ CGPA + cr(Wellbeing_Factor, df=4)"
         " + Study_Hours + Stress_High_Flag"
     )
-    reduced_cgpa = smf.logit(
-        formula=reduced_formula_cgpa, data=train_df
-    ).fit(disp=False)
+    reduced_cgpa = smf.logit(formula=reduced_formula_cgpa, data=train_df).fit(
+        disp=False
+    )
 
     # 对照模型 2：Wellbeing_Factor 仅保留线性项（去掉 RCS）
     reduced_formula_wb = (
         "Depression ~ cr(CGPA, df=4) + Wellbeing_Factor"
         " + Study_Hours + Stress_High_Flag"
     )
-    reduced_wb = smf.logit(
-        formula=reduced_formula_wb, data=train_df
-    ).fit(disp=False)
+    reduced_wb = smf.logit(formula=reduced_formula_wb, data=train_df).fit(disp=False)
 
     # 计算 CGPA 非线性效应的 LRT
     # 原理: LR = -2 * (L_reduced - L_full)，服从卡方分布
@@ -291,26 +297,28 @@ def generate_lrt_test(train_df: pd.DataFrame, output_dir: str) -> pd.DataFrame:
     print(f"    自由度差 = {df_diff_wb}")
     print(f"    P 值 = {p_wb:.6f} {'***' if p_wb < 0.001 else ''}")
 
-    lrt_df = pd.DataFrame([
-        {
-            "检验对象": "CGPA (RCS非线性 vs 线性)",
-            "完整模型LL": f"{full_model.llf:.4f}",
-            "简化模型LL": f"{reduced_cgpa.llf:.4f}",
-            "LR统计量": f"{lr_stat_cgpa:.4f}",
-            "自由度差": df_diff_cgpa,
-            "P值": f"{p_cgpa:.6f}",
-            "结论": "非线性显著" if p_cgpa < 0.05 else "无显著非线性",
-        },
-        {
-            "检验对象": "Wellbeing_Factor (RCS非线性 vs 线性)",
-            "完整模型LL": f"{full_model.llf:.4f}",
-            "简化模型LL": f"{reduced_wb.llf:.4f}",
-            "LR统计量": f"{lr_stat_wb:.4f}",
-            "自由度差": df_diff_wb,
-            "P值": f"{p_wb:.6f}",
-            "结论": "非线性显著" if p_wb < 0.05 else "无显著非线性",
-        },
-    ])
+    lrt_df = pd.DataFrame(
+        [
+            {
+                "检验对象": "CGPA (RCS非线性 vs 线性)",
+                "完整模型LL": f"{full_model.llf:.4f}",
+                "简化模型LL": f"{reduced_cgpa.llf:.4f}",
+                "LR统计量": f"{lr_stat_cgpa:.4f}",
+                "自由度差": df_diff_cgpa,
+                "P值": f"{p_cgpa:.6f}",
+                "结论": "非线性显著" if p_cgpa < 0.05 else "无显著非线性",
+            },
+            {
+                "检验对象": "Wellbeing_Factor (RCS非线性 vs 线性)",
+                "完整模型LL": f"{full_model.llf:.4f}",
+                "简化模型LL": f"{reduced_wb.llf:.4f}",
+                "LR统计量": f"{lr_stat_wb:.4f}",
+                "自由度差": df_diff_wb,
+                "P值": f"{p_wb:.6f}",
+                "结论": "非线性显著" if p_wb < 0.05 else "无显著非线性",
+            },
+        ]
+    )
 
     csv_path = os.path.join(output_dir, "tables", "LRT_Results.csv")
     lrt_df.to_csv(csv_path, index=False, encoding="utf-8-sig")
@@ -336,21 +344,26 @@ def generate_feature_importance_chart(
         None
     """
     print("\n" + "=" * 60)
-    print(" 📊 [补充 4] 特征重要性柱状图 (Feature Importance)")
+    print("特征重要性柱状图 (Feature Importance)")
     print("=" * 60)
 
     # 提取特征重要性并排序（升序排列，绘图时高重要的在顶部）
     importances = rf_model.feature_importances_
-    feat_imp = pd.DataFrame({
-        "Feature": feature_names,
-        "Importance": importances,
-    }).sort_values("Importance", ascending=True)
+    feat_imp = pd.DataFrame(
+        {
+            "Feature": feature_names,
+            "Importance": importances,
+        }
+    ).sort_values("Importance", ascending=True)
 
     # 中文标签
     cn_map = {
-        "Age": "年龄", "CGPA": "累计绩点",
-        "Study_Hours": "学习时长", "Social_Media_Hours": "社交媒体时长",
-        "Wellbeing_Factor": "身心健康因子", "Stress_High_Flag": "高压标记",
+        "Age": "年龄",
+        "CGPA": "累计绩点",
+        "Study_Hours": "学习时长",
+        "Social_Media_Hours": "社交媒体时长",
+        "Wellbeing_Factor": "身心健康因子",
+        "Stress_High_Flag": "高压标记",
         "Stress_Extreme_Flag": "极端高压标记",
     }
     cn_labels = [f"{cn_map.get(f, f)}\n({f})" for f in feat_imp["Feature"]]
@@ -398,21 +411,22 @@ def generate_feature_importance_chart(
     # 标注 Top-3 累计贡献率
     top3_sum = feat_imp["Importance"].nlargest(3).sum()
     ax.text(
-        0.98, 0.05,
+        0.98,
+        0.05,
         f"Top-3 累计贡献: {top3_sum / total_imp * 100:.1f}%",
         transform=ax.transAxes,
-        ha="right", va="bottom",
-        fontsize=11, color=COLOR_GRAY,
-        bbox=dict(
-            boxstyle="round,pad=0.3", facecolor="lightyellow", alpha=0.8
-        ),
+        ha="right",
+        va="bottom",
+        fontsize=11,
+        color=COLOR_GRAY,
+        bbox=dict(boxstyle="round,pad=0.3", facecolor="lightyellow", alpha=0.8),
     )
 
     plt.tight_layout()
     save_path = os.path.join(output_dir, "figures", "Feature_Importance_Bar.png")
     plt.savefig(save_path, dpi=300, bbox_inches="tight")
     plt.close()
-    print(f"  ✅ {save_path} 已保存")
+    print(f"{save_path} 已保存")
 
 
 def generate_pr_curve_comparison(
@@ -436,7 +450,7 @@ def generate_pr_curve_comparison(
         None
     """
     print("\n" + "=" * 60)
-    print(" 📊 [补充 5] PR 曲线三模型叠加对比图")
+    print("PR 曲线三模型叠加对比图")
     print("=" * 60)
 
     # 计算各模型的 PR-AUC
@@ -454,25 +468,34 @@ def generate_pr_curve_comparison(
 
     # 三条模型曲线
     ax.plot(
-        rec_glm, prec_glm,
-        color=COLOR_RED, linewidth=2.5,
+        rec_glm,
+        prec_glm,
+        color=COLOR_RED,
+        linewidth=2.5,
         label=f"RCS-GLM (PR-AUC = {pr_auc_glm:.4f})",
     )
     ax.plot(
-        rec_dt, prec_dt,
-        color=COLOR_BLUE, linewidth=2.5,
+        rec_dt,
+        prec_dt,
+        color=COLOR_BLUE,
+        linewidth=2.5,
         label=f"Decision Tree (PR-AUC = {pr_auc_dt:.4f})",
     )
     ax.plot(
-        rec_rf, prec_rf,
-        color=COLOR_GREEN, linewidth=2.5,
+        rec_rf,
+        prec_rf,
+        color=COLOR_GREEN,
+        linewidth=2.5,
         label=f"Random Forest (PR-AUC = {pr_auc_rf:.4f})",
     )
 
     # 随机基线 = 正类比例（无信息分类器的预期表现）
     baseline = y_test.mean()
     ax.axhline(
-        y=baseline, color=COLOR_GRAY, linestyle="--", linewidth=1.2,
+        y=baseline,
+        color=COLOR_GRAY,
+        linestyle="--",
+        linewidth=1.2,
         label=f"随机基线 (Prevalence = {baseline:.4f})",
     )
 
@@ -480,7 +503,9 @@ def generate_pr_curve_comparison(
     ax.set_ylabel("精确率 (Precision)", fontsize=13)
     ax.set_title(
         "三模型 Precision-Recall 曲线对比",
-        fontsize=15, fontweight="bold", pad=15,
+        fontsize=15,
+        fontweight="bold",
+        pad=15,
     )
     ax.legend(loc="upper right", fontsize=11, framealpha=0.9)
     ax.grid(True, alpha=0.3, linestyle="--")
@@ -491,7 +516,7 @@ def generate_pr_curve_comparison(
     save_path = os.path.join(output_dir, "figures", "PR_Curve_Comparison.png")
     plt.savefig(save_path, dpi=300, bbox_inches="tight")
     plt.close()
-    print(f"  ✅ {save_path} 已保存")
+    print(f"{save_path} 已保存")
 
 
 def main():
@@ -520,7 +545,9 @@ def main():
     # 建模数据（经因子分析处理后的8列特征表）
     model_data_path = os.path.join(project_dir, "data", "高级双层构建结果.csv")
     # 原始数据（含因子分析前的原始变量，用于重跑因子载荷）
-    raw_data_path = os.path.join(current_dir, "..", "..", "文件", "学生交叉分组标签_2.csv")
+    raw_data_path = os.path.join(
+        current_dir, "..", "..", "文件", "学生交叉分组标签_2.csv"
+    )
 
     if not os.path.exists(model_data_path):
         print(f"❌ 建模数据缺失：{model_data_path}")
@@ -545,20 +572,22 @@ def main():
     x_test = test_df.drop("Depression", axis=1)
     y_test = test_df["Depression"]
 
-    print(f"\n  数据加载完成：总样本 {len(df)}，训练集 {len(train_df)}，测试集 {len(test_df)}")
+    print(
+        f"\n  数据加载完成：总样本 {len(df)}，训练集 {len(train_df)}，测试集 {len(test_df)}"
+    )
 
-    # ====== [补充 1] 因子载荷矩阵 ======
+    # ====== 因子载荷矩阵 ======
     generate_factor_loadings(raw_df, output_dir)
 
-    # ====== [补充 2] 描述性统计表 ======
+    # ====== 描述性统计表 ======
     generate_descriptive_statistics(df, output_dir)
 
-    # ====== [补充 3] 似然比检验 ======
+    # ====== 似然比检验 ======
     generate_lrt_test(train_df, output_dir)
 
     # ====== 训练三个模型（与 master_pipeline 完全一致的参数） ======
     print("\n" + "=" * 60)
-    print(" 🔄 重训练三模型（保证数据/参数与主 pipeline 一致）")
+    print(" 重训练三模型（保证数据/参数与主 pipeline 一致）")
     print("=" * 60)
 
     # 模型 1: RCS-GLM
@@ -578,28 +607,24 @@ def main():
 
     # 模型 3: 随机森林
     rf_model = RandomForestClassifier(
-        n_estimators=100, max_depth=6,
-        class_weight="balanced", random_state=RANDOM_STATE,
+        n_estimators=100,
+        max_depth=6,
+        class_weight="balanced",
+        random_state=RANDOM_STATE,
     )
     rf_model.fit(x_train, y_train)
     y_prob_rf = rf_model.predict_proba(x_test)[:, 1]
 
-    print("  ✅ 三模型训练完成")
+    print("三模型训练完成")
 
-    # ====== [补充 4] 特征重要性柱状图 ======
-    generate_feature_importance_chart(
-        rf_model, list(x_train.columns), output_dir
-    )
+    # ====== 特征重要性柱状图 ======
+    generate_feature_importance_chart(rf_model, list(x_train.columns), output_dir)
 
-    # ====== [补充 5] PR 曲线三模型叠加对比图 ======
-    generate_pr_curve_comparison(
-        y_test, y_prob_glm, y_prob_dt, y_prob_rf, output_dir
-    )
+    # ====== PR 曲线三模型叠加对比图 ======
+    generate_pr_curve_comparison(y_test, y_prob_glm, y_prob_dt, y_prob_rf, output_dir)
 
     # ====== 总结 ======
-    print("\n" + "█" * 60)
-    print(" ✅ 全部补充分析执行完毕！新增产出文件清单：")
-    print("█" * 60)
+    print(" 全部补充分析执行完毕！")
     outputs = [
         ("Factor_Loadings.png", "因子载荷矩阵图 (Step 1)"),
         ("Factor_Loadings.csv", "因子载荷数值数据 (Step 1)"),
@@ -609,7 +634,9 @@ def main():
         ("PR_Curve_Comparison.png", "PR 曲线三模型叠加图 (Step 5)"),
     ]
     for filename, desc in outputs:
-        full_path = os.path.join(output_dir, "figures" if filename.endswith(".png") else "tables", filename)
+        full_path = os.path.join(
+            output_dir, "figures" if filename.endswith(".png") else "tables", filename
+        )
         status = "✅" if os.path.exists(full_path) else "❌"
         print(f"  {status} {filename:35s} — {desc}")
 
