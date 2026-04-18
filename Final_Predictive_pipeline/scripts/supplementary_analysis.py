@@ -5,13 +5,16 @@
     本脚本在 master_pipeline.py 的基础上，补充生成论文必需但尚未产出的图表，
     包括因子载荷矩阵图、描述性统计表、似然比检验、特征重要性柱状图、PR 曲线叠加对比图。
 
+    【重要】本脚本的特征集、模型公式、超参数与 master_pipeline.py 完全一致，
+    确保补充分析的结论可以与主 pipeline 互相印证。
+
 产出文件清单：
-    1. Factor_Loadings.png          — 因子载荷矩阵水平条形图
-    2. Factor_Loadings.csv          — 因子载荷数值数据
-    3. Descriptive_Statistics.csv   — 按抑郁/非抑郁分组的描述性统计 + 组间 t 检验
-    4. LRT_Results.csv              — CGPA 与 Wellbeing_Factor 非线性效应的似然比检验
-    5. Feature_Importance_Bar.png   — 随机森林特征重要性排名柱状图
-    6. PR_Curve_Comparison.png      — 三模型 Precision-Recall 曲线叠加对比图
+    1. Factor_Loadings.png          - 因子载荷矩阵水平条形图
+    2. Factor_Loadings.csv          - 因子载荷数值数据
+    3. Descriptive_Statistics.csv   - 按抑郁/非抑郁分组的描述性统计 + 组间 t 检验
+    4. LRT_Results.csv              - CGPA 非线性效应的似然比检验
+    5. Feature_Importance_Bar.png   - 随机森林特征重要性排名柱状图
+    6. PR_Curve_Comparison.png      - 三模型 Precision-Recall 曲线叠加对比图
 """
 
 import os
@@ -20,6 +23,7 @@ import warnings
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+import statsmodels.api as sm
 import statsmodels.formula.api as smf
 from scipy import stats
 from sklearn.decomposition import FactorAnalysis
@@ -31,8 +35,7 @@ from sklearn.tree import DecisionTreeClassifier
 
 # 全局配置
 warnings.filterwarnings("ignore")
-# plt.rcParams['font.sans-serif'] = ['SimHei']      # Windows
-plt.rcParams["font.sans-serif"] = ["Arial Unicode MS"]  # Mac
+plt.rcParams["font.sans-serif"] = ["Arial Unicode MS"]
 plt.rcParams["axes.unicode_minus"] = False
 
 # 统一配色方案，确保与主 pipeline 风格一致
@@ -44,6 +47,22 @@ COLOR_GRAY = "#7f8c8d"
 
 # 全局随机种子，与主 pipeline 完全一致
 RANDOM_STATE = 42
+
+# ====================== 与 master_pipeline.py 完全对齐的核心变量 ======================
+CORE_FEATURE_COLS = [
+    "CGPA",
+    "Study_Hours",
+    "Stress_Level",
+    "Sleep_Duration",
+    "Physical_Activity",
+    "Stress_High_Flag",
+]
+
+# 与 master_pipeline.py 完全对齐的 RCS 公式
+RCS_FORMULA = (
+    "Depression ~ cr(CGPA, df=4) + Stress_Level + Sleep_Duration "
+    "+ Physical_Activity + Study_Hours + Stress_High_Flag"
+)
 
 
 def generate_factor_loadings(raw_df: pd.DataFrame, output_dir: str) -> pd.DataFrame:
@@ -64,11 +83,11 @@ def generate_factor_loadings(raw_df: pd.DataFrame, output_dir: str) -> pd.DataFr
     # 定义参与因子分析的三个身心健康相关变量
     wellbeing_cols = ["Stress_Level", "Sleep_Duration", "Physical_Activity"]
 
-    # Step 1: 标准化 —— 消除量纲差异，使各变量可比
+    # Step 1: 标准化 - 消除量纲差异，使各变量可比
     scaler = StandardScaler()
     wellbeing_scaled = scaler.fit_transform(raw_df[wellbeing_cols].dropna())
 
-    # Step 2: 单因子提取 —— 将三个变量压缩为一个综合因子
+    # Step 2: 单因子提取 - 将三个变量压缩为一个综合因子
     fa = FactorAnalysis(n_components=1, random_state=RANDOM_STATE)
     fa.fit(wellbeing_scaled)
 
@@ -158,7 +177,7 @@ def generate_factor_loadings(raw_df: pd.DataFrame, output_dir: str) -> pd.DataFr
 
 def generate_descriptive_statistics(df: pd.DataFrame, output_dir: str) -> pd.DataFrame:
     """
-    功能说明：按抑郁/非抑郁分组，计算各变量的描述性统计并执行独立样本 t 检验
+    功能说明：按抑郁/非抑郁分组，计算核心变量的描述性统计并执行独立样本 t 检验
 
     参数：
         df (pd.DataFrame): 完整的建模数据集（含 Depression 列）
@@ -175,22 +194,21 @@ def generate_descriptive_statistics(df: pd.DataFrame, output_dir: str) -> pd.Dat
     dep_group = df[df["Depression"] == 1]
     non_dep_group = df[df["Depression"] == 0]
 
-    # 提取所有数值型自变量（排除目标变量本身）
-    numeric_cols = [c for c in df.columns if c != "Depression"]
+    # 只对核心建模变量做描述统计，与主 pipeline 保持一致
+    target_cols = CORE_FEATURE_COLS
 
-    # 中文变量名映射
+    # 中文变量名映射 - 覆盖所有核心变量
     cn_names = {
-        "Age": "年龄",
         "CGPA": "累计绩点",
         "Study_Hours": "学习时长",
-        "Social_Media_Hours": "社交媒体时长",
-        "Wellbeing_Factor": "身心健康因子",
-        "Stress_High_Flag": "高压标记",
-        "Stress_Extreme_Flag": "极端高压标记",
+        "Stress_Level": "压力等级",
+        "Sleep_Duration": "睡眠时长",
+        "Physical_Activity": "体育运动",
+        "Stress_High_Flag": "高压跃变标记",
     }
 
     desc_rows = []
-    for col in numeric_cols:
+    for col in target_cols:
         # Welch t 检验（不假设方差齐性，更稳健）
         t_stat, p_val = stats.ttest_ind(
             dep_group[col].dropna(),
@@ -238,7 +256,7 @@ def generate_descriptive_statistics(df: pd.DataFrame, output_dir: str) -> pd.Dat
 
 def generate_lrt_test(train_df: pd.DataFrame, output_dir: str) -> pd.DataFrame:
     """
-    功能说明：执行似然比检验 (LRT)，验证 CGPA 和 Wellbeing_Factor 的非线性效应是否显著
+    功能说明：执行似然比检验 (LRT)，验证 CGPA 非线性效应是否显著
 
     参数：
         train_df (pd.DataFrame): 训练集数据
@@ -246,83 +264,65 @@ def generate_lrt_test(train_df: pd.DataFrame, output_dir: str) -> pd.DataFrame:
 
     返回：
         pd.DataFrame: LRT 检验结果
+
+    说明：
+        当前主模型中仅 CGPA 使用了 RCS 非线性项，因此 LRT 只检验 CGPA。
+        其他变量（Stress_Level 等）以线性项进入模型，不需要非线性检验。
     """
     print("\n" + "=" * 60)
     print("似然比检验 (Likelihood Ratio Test)")
     print("=" * 60)
 
-    # 完整模型（含 RCS 非线性项）
-    full_formula = (
-        "Depression ~ cr(CGPA, df=4) + cr(Wellbeing_Factor, df=4)"
-        " + Study_Hours + Stress_High_Flag"
-    )
-    full_model = smf.logit(formula=full_formula, data=train_df).fit(disp=False)
+    # 完整模型（含 RCS 非线性项）- 与 master_pipeline.py 公式一致
+    full_model = smf.glm(
+        formula=RCS_FORMULA,
+        data=train_df,
+        family=sm.families.Binomial(),
+    ).fit()
 
-    # 对照模型 1：CGPA 仅保留线性项（去掉 RCS）
-    reduced_formula_cgpa = (
-        "Depression ~ CGPA + cr(Wellbeing_Factor, df=4)"
-        " + Study_Hours + Stress_High_Flag"
+    # 对照模型：CGPA 仅保留线性项（去掉 RCS）
+    reduced_formula = (
+        "Depression ~ CGPA + Stress_Level + Sleep_Duration "
+        "+ Physical_Activity + Study_Hours + Stress_High_Flag"
     )
-    reduced_cgpa = smf.logit(formula=reduced_formula_cgpa, data=train_df).fit(
-        disp=False
-    )
-
-    # 对照模型 2：Wellbeing_Factor 仅保留线性项（去掉 RCS）
-    reduced_formula_wb = (
-        "Depression ~ cr(CGPA, df=4) + Wellbeing_Factor"
-        " + Study_Hours + Stress_High_Flag"
-    )
-    reduced_wb = smf.logit(formula=reduced_formula_wb, data=train_df).fit(disp=False)
+    reduced_model = smf.glm(
+        formula=reduced_formula,
+        data=train_df,
+        family=sm.families.Binomial(),
+    ).fit()
 
     # 计算 CGPA 非线性效应的 LRT
     # 原理: LR = -2 * (L_reduced - L_full)，服从卡方分布
-    lr_stat_cgpa = -2 * (reduced_cgpa.llf - full_model.llf)
-    df_diff_cgpa = int(full_model.df_model - reduced_cgpa.df_model)
-    p_cgpa = stats.chi2.sf(lr_stat_cgpa, df_diff_cgpa)
-
-    # 计算 Wellbeing_Factor 非线性效应的 LRT
-    lr_stat_wb = -2 * (reduced_wb.llf - full_model.llf)
-    df_diff_wb = int(full_model.df_model - reduced_wb.df_model)
-    p_wb = stats.chi2.sf(lr_stat_wb, df_diff_wb)
+    lr_stat = -2 * (reduced_model.llf - full_model.llf)
+    df_diff = int(full_model.df_model - reduced_model.df_model)
+    p_value = stats.chi2.sf(lr_stat, df_diff)
 
     print(f"  完整模型 Log-Likelihood: {full_model.llf:.4f}")
+    print(f"  简化模型 Log-Likelihood: {reduced_model.llf:.4f}")
     print(f"  ─────────────────────────────────────────────────")
     print(f"  CGPA 非线性检验:")
-    print(f"    LR 统计量 = {lr_stat_cgpa:.4f}")
-    print(f"    自由度差 = {df_diff_cgpa}")
-    print(f"    P 值 = {p_cgpa:.6f} {'***' if p_cgpa < 0.001 else ''}")
-    print(f"  ─────────────────────────────────────────────────")
-    print(f"  Wellbeing_Factor 非线性检验:")
-    print(f"    LR 统计量 = {lr_stat_wb:.4f}")
-    print(f"    自由度差 = {df_diff_wb}")
-    print(f"    P 值 = {p_wb:.6f} {'***' if p_wb < 0.001 else ''}")
+    print(f"    LR 统计量 = {lr_stat:.4f}")
+    print(f"    自由度差 = {df_diff}")
+    sig = "***" if p_value < 0.001 else ("**" if p_value < 0.01 else ("*" if p_value < 0.05 else ""))
+    print(f"    P 值 = {p_value:.6f} {sig}")
 
     lrt_df = pd.DataFrame(
         [
             {
                 "检验对象": "CGPA (RCS非线性 vs 线性)",
                 "完整模型LL": f"{full_model.llf:.4f}",
-                "简化模型LL": f"{reduced_cgpa.llf:.4f}",
-                "LR统计量": f"{lr_stat_cgpa:.4f}",
-                "自由度差": df_diff_cgpa,
-                "P值": f"{p_cgpa:.6f}",
-                "结论": "非线性显著" if p_cgpa < 0.05 else "无显著非线性",
-            },
-            {
-                "检验对象": "Wellbeing_Factor (RCS非线性 vs 线性)",
-                "完整模型LL": f"{full_model.llf:.4f}",
-                "简化模型LL": f"{reduced_wb.llf:.4f}",
-                "LR统计量": f"{lr_stat_wb:.4f}",
-                "自由度差": df_diff_wb,
-                "P值": f"{p_wb:.6f}",
-                "结论": "非线性显著" if p_wb < 0.05 else "无显著非线性",
+                "简化模型LL": f"{reduced_model.llf:.4f}",
+                "LR统计量": f"{lr_stat:.4f}",
+                "自由度差": df_diff,
+                "P值": f"{p_value:.6f}",
+                "结论": "非线性显著" if p_value < 0.05 else "无显著非线性",
             },
         ]
     )
 
     csv_path = os.path.join(output_dir, "tables", "LRT_Results.csv")
     lrt_df.to_csv(csv_path, index=False, encoding="utf-8-sig")
-    print(f"\n  ✅ {csv_path} 已保存")
+    print(f"\n  {csv_path} 已保存")
 
     return lrt_df
 
@@ -356,15 +356,14 @@ def generate_feature_importance_chart(
         }
     ).sort_values("Importance", ascending=True)
 
-    # 中文标签
+    # 中文标签 - 与 master_pipeline.py 的 cn_map 一致
     cn_map = {
-        "Age": "年龄",
-        "CGPA": "累计绩点",
+        "CGPA": "学术成绩",
         "Study_Hours": "学习时长",
-        "Social_Media_Hours": "社交媒体时长",
-        "Wellbeing_Factor": "身心健康因子",
-        "Stress_High_Flag": "高压标记",
-        "Stress_Extreme_Flag": "极端高压标记",
+        "Stress_Level": "压力等级",
+        "Sleep_Duration": "睡眠时长",
+        "Physical_Activity": "体育运动",
+        "Stress_High_Flag": "高压跃变",
     }
     cn_labels = [f"{cn_map.get(f, f)}\n({f})" for f in feat_imp["Feature"]]
 
@@ -524,27 +523,20 @@ def main():
     功能说明：补充分析主流程，按顺序执行所有缺失图表的生成
 
     执行流程：
-        1. 加载数据并执行全局统一拆分
-        2. 生成因子载荷矩阵图
-        3. 生成描述性统计表
-        4. 执行似然比检验
+        1. 加载数据并执行全局统一拆分（与 master_pipeline 一致）
+        2. 生成因子载荷矩阵图（结构验证用途）
+        3. 生成描述性统计表（仅核心变量）
+        4. 执行似然比检验（仅检验 CGPA 非线性）
         5. 训练模型并生成特征重要性柱状图
         6. 生成 PR 曲线三模型叠加对比图
     """
-    print("\n" + "█" * 60)
-    print(" 🔬 论文补充分析脚本启动")
-    print("█" * 60)
 
     current_dir = os.path.dirname(os.path.abspath(__file__))
-    # 项目根目录（scripts/ 的上一级）
     project_dir = os.path.join(current_dir, "..")
-    # 输出目录（outputs/ 子目录）
     output_dir = os.path.join(project_dir, "outputs")
 
     # ====== 数据加载 ======
-    # 建模数据（经因子分析处理后的8列特征表）
     model_data_path = os.path.join(project_dir, "data", "高级双层构建结果.csv")
-    # 原始数据（含因子分析前的原始变量，用于重跑因子载荷）
     raw_data_path = os.path.join(
         current_dir, "..", "..", "文件", "学生交叉分组标签_2.csv"
     )
@@ -567,16 +559,19 @@ def main():
     train_df, test_df = train_test_split(
         df, test_size=0.3, random_state=RANDOM_STATE, stratify=df["Depression"]
     )
-    x_train = train_df.drop("Depression", axis=1)
+
+    # 使用与 master_pipeline.py 完全相同的核心特征集
+    x_train = train_df[CORE_FEATURE_COLS].copy()
     y_train = train_df["Depression"]
-    x_test = test_df.drop("Depression", axis=1)
+    x_test = test_df[CORE_FEATURE_COLS].copy()
     y_test = test_df["Depression"]
 
     print(
         f"\n  数据加载完成：总样本 {len(df)}，训练集 {len(train_df)}，测试集 {len(test_df)}"
     )
+    print(f"  核心特征集：{', '.join(CORE_FEATURE_COLS)}")
 
-    # ====== 因子载荷矩阵 ======
+    # ====== 因子载荷矩阵（结构验证，不影响主模型） ======
     generate_factor_loadings(raw_df, output_dir)
 
     # ====== 描述性统计表 ======
@@ -590,26 +585,26 @@ def main():
     print(" 重训练三模型（保证数据/参数与主 pipeline 一致）")
     print("=" * 60)
 
-    # 模型 1: RCS-GLM
-    rcs_formula = (
-        "Depression ~ cr(CGPA, df=4) + cr(Wellbeing_Factor, df=4)"
-        " + Study_Hours + Stress_High_Flag"
-    )
-    glm_model = smf.logit(formula=rcs_formula, data=train_df).fit(disp=False)
+    # 模型 1: RCS-GLM（与 master_pipeline.py 公式完全一致）
+    glm_model = smf.glm(
+        formula=RCS_FORMULA,
+        data=train_df,
+        family=sm.families.Binomial(),
+    ).fit()
     y_prob_glm = glm_model.predict(test_df).values
 
-    # 模型 2: 决策树
+    # 模型 2: 决策树（与 master_pipeline.py 参数完全一致）
     dt_model = DecisionTreeClassifier(
         max_depth=3, class_weight="balanced", random_state=RANDOM_STATE
     )
     dt_model.fit(x_train, y_train)
     y_prob_dt = dt_model.predict_proba(x_test)[:, 1]
 
-    # 模型 3: 随机森林
+    # 模型 3: 随机森林（与 master_pipeline.py 参数完全一致）
     rf_model = RandomForestClassifier(
-        n_estimators=100,
-        max_depth=6,
-        class_weight="balanced",
+        n_estimators=150,
+        max_depth=5,
+        class_weight="balanced_subsample",
         random_state=RANDOM_STATE,
     )
     rf_model.fit(x_train, y_train)
@@ -629,7 +624,7 @@ def main():
         ("Factor_Loadings.png", "因子载荷矩阵图 (Step 1)"),
         ("Factor_Loadings.csv", "因子载荷数值数据 (Step 1)"),
         ("Descriptive_Statistics.csv", "描述性统计 + 组间 t 检验 (Table 1)"),
-        ("LRT_Results.csv", "似然比检验 · 非线性显著性 (Step 2 补充)"),
+        ("LRT_Results.csv", "似然比检验 CGPA 非线性 (Step 2 补充)"),
         ("Feature_Importance_Bar.png", "特征重要性柱状图 (Step 4)"),
         ("PR_Curve_Comparison.png", "PR 曲线三模型叠加图 (Step 5)"),
     ]
@@ -638,7 +633,7 @@ def main():
             output_dir, "figures" if filename.endswith(".png") else "tables", filename
         )
         status = "✅" if os.path.exists(full_path) else "❌"
-        print(f"  {status} {filename:35s} — {desc}")
+        print(f"  {status} {filename:35s} - {desc}")
 
 
 if __name__ == "__main__":

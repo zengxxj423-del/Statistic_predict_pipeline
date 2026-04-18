@@ -1,0 +1,7 @@
+﻿Variable,Effect_Type,Odds Ratio (OR),95% CI Lower,95% CI Upper,P-value,Significance,Interpretation_Note
+CGPA,Restricted cubic spline,,,,,,Use Figure 2 and LRT_Results.csv for the CGPA non-linear effect.
+Stress_Level,Linear / binary term,1.0293,1.0077,1.0514,0.00766,**,
+Sleep_Duration,Linear / binary term,0.9781,0.9605,0.996,0.016765,*,
+Physical_Activity,Linear / binary term,0.9998,0.9992,1.0004,0.474611,,
+Study_Hours,Linear / binary term,0.9907,0.9775,1.004,0.167924,,
+Stress_High_Flag,Linear / binary term,6.2735,5.4211,7.2599,0.0,***,
