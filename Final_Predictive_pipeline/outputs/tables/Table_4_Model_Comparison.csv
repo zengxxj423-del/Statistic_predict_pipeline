@@ -1,4 +1,0 @@
-﻿Model,PR-AUC,Best_Threshold,Recall,F1_Score,Has_Valid_Threshold
-RCS-GLM 主解释模型,0.2326,0.1307,0.6085,0.3252,True
-Decision Tree 规则模型,0.2023,0.5716,0.6476,0.3267,True
-Random Forest 对照模型,0.2323,0.4396,0.6476,0.3269,True

@@ -1,0 +1,9 @@
+﻿特征,EDF,判定
+CGPA,4.4881,🔴 强非线性
+Study_Hours,2.4712,🔴 强非线性
+Stress_Level,2.8934,🔴 强非线性
+Sleep_Duration,2.6274,🔴 强非线性
+Physical_Activity,3.1276,🔴 强非线性
+Social_Media_Hours,2.4154,🔴 强非线性
+Stress_High_Flag,0.782,二值变量（不判断非线性）
+HighStress_LowCGPA,0.9929,二值变量（不判断非线性）

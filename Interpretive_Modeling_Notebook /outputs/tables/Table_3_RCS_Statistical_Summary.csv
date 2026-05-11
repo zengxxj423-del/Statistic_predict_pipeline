@@ -1,0 +1,9 @@
+﻿变量,效应类型,OR,95%CI下限,95%CI上限,P值,显著性
+CGPA,Restricted Cubic Spline (RCS),见 RCS 曲线图,-,-,见 LRT 检验,-
+Stress_Level,Linear / binary term,1.029,1.0073,1.0511,0.008441,**
+Sleep_Duration,Linear / binary term,0.9779,0.9603,0.9958,0.015882,*
+Physical_Activity,Linear / binary term,0.9998,0.9991,1.0004,0.457209,ns
+Study_Hours,Linear / binary term,0.9908,0.9776,1.004,0.172002,ns
+Stress_High_Flag,Linear / binary term,7.7908,6.608,9.1852,0.0,***
+Social_Media_Hours,Linear / binary term,1.0067,0.9897,1.0241,0.44216,ns
+HighStress_LowCGPA,Linear / binary term,0.5278,0.4158,0.6699,0.0,***

@@ -1,0 +1,2 @@
+﻿检验对象,完整模型LL,简化模型LL,LR统计量,自由度差,P值,结论,线性模型公式,RCS模型公式
+CGPA (RCS非线性 vs 线性),-20988.0476,-21168.7575,361.4198,2,0.0,非线性显著,Depression ~ CGPA + Stress_Level + Sleep_Duration + Physical_Activity + Study_Hours + Stress_High_Flag + Social_Media_Hours + HighStress_LowCGPA,"Depression ~ cr(CGPA, df=4) + Stress_Level + Sleep_Duration + Physical_Activity + Study_Hours + Stress_High_Flag + Social_Media_Hours + HighStress_LowCGPA"
